@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Coverage — Warranty Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#20232B;
+    --ink-soft:#5B5F6B;
+    --paper:#E9E5D6;
+    --paper-raised:#F6F3E8;
+    --rail:#2F3645;
+    --rail-text:#F1EEE4;
+    --line:#CFC6AC;
+
+    --live:#2F6F5E;       --live-text:#1F5747;  --live-bg:#DEEAE3;
+    --warn:#C97C2E;       --warn-text:#8A5419;  --warn-bg:#F3E4CB;
+    --danger:#B23A3A;     --danger-text:#8C2B2B;--danger-bg:#F0DAD8;
+
+    --display:'Barlow Condensed', sans-serif;
+    --body:'Inter', sans-serif;
+    --mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--body);
+    background:var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  button{font-family:var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .btn-primary:active, .ticket-actions button:active, .chip:active{ opacity:0.7; }
+  input,select,textarea{font-family:var(--body);}
+  :focus-visible{outline:2px solid var(--rail);outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+
+  .eyebrow{
+    font-family:var(--display);
+    text-transform:uppercase;
+    letter-spacing:0.09em;
+    font-weight:600;
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    background:var(--rail);
+    color:var(--rail-text);
+    padding:22px 24px 26px;
+  }
+  .header-row{
+    max-width:1100px;margin:0 auto;
+    display:flex;align-items:flex-end;justify-content:space-between;
+    flex-wrap:wrap;gap:16px;
+  }
+  .brand .eyebrow{font-size:13px;color:#AEB6C9;margin-bottom:2px;}
+  .brand h1{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:34px;
+    letter-spacing:0.01em;
+    margin:0;
+  }
+  .stat-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .stat-chip{
+    background:rgba(255,255,255,0.06);
+    border-left:3px solid var(--line);
+    padding:6px 12px;
+    border-radius:4px;
+    min-width:88px;
+  }
+  .stat-chip.live{border-left-color:#5FBF9F;}
+  .stat-chip.warn{border-left-color:#E0A862;}
+  .stat-chip.danger{border-left-color:#D98484;}
+  .stat-chip .num{font-family:var(--mono);font-size:20px;font-weight:500;display:block;}
+  .stat-chip .lbl{font-family:var(--display);font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:#B7BECF;}
+  .add-btn{
+    font-family:var(--display);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    font-weight:600;
+    font-size:14px;
+    background:var(--warn);
+    color:#241404;
+    border:none;
+    padding:12px 18px;
+    border-radius:6px;
+    transition:transform .12s ease, background .15s ease;
+  }
+  .add-btn:hover{background:#DC8C39;}
+  .add-btn:active{transform:scale(0.97);}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    max-width:1100px;margin:18px auto 0;padding:0 24px;
+    display:flex;gap:12px;flex-wrap:wrap;align-items:center;
+  }
+  .search{
+    flex:1;min-width:200px;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:9px 12px;
+    font-size:16px;
+    color:var(--ink);
+  }
+  .chip-group{display:flex;gap:6px;flex-wrap:wrap;}
+  .chip{
+    font-family:var(--display);
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    font-weight:600;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    padding:7px 12px;
+    border-radius:20px;
+    transition:background .15s ease, color .15s ease;
+  }
+  .chip.active{background:var(--rail);color:var(--rail-text);border-color:var(--rail);}
+
+  .filter-wrap{ position:relative; flex-shrink:0; }
+  .filter-btn{
+    font-family:var(--display);font-size:12.5px;text-transform:uppercase;letter-spacing:0.05em;font-weight:600;
+    background:var(--paper-raised);border:1px solid var(--line);color:var(--ink);
+    padding:9px 14px;border-radius:6px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  }
+  .filter-btn.active{border-color:var(--rail);}
+  .filter-btn .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);display:none;}
+  .filter-btn.active .dot{display:inline-block;}
+  .filter-panel{
+    position:absolute;top:calc(100% + 8px);right:0;z-index:15;
+    width:min(320px, 92vw);
+    background:var(--paper-raised);border:1px solid var(--line);border-radius:10px;
+    padding:16px;box-shadow:0 8px 24px rgba(0,0,0,0.12);
+    opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s ease, transform .15s ease;
+  }
+  .filter-panel.open{opacity:1;transform:translateY(0);pointer-events:auto;}
+  .filter-section{ margin-bottom:14px; }
+  .filter-section:last-of-type{ margin-bottom:0; }
+  .filter-section-label{
+    font-family:var(--display);font-size:10.5px;letter-spacing:0.07em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:8px;font-weight:600;
+  }
+  .filter-clear{
+    width:100%;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);border:none;background:none;
+    font-family:var(--display);font-size:11.5px;letter-spacing:0.05em;text-transform:uppercase;font-weight:600;
+    color:var(--ink-soft);text-align:center;border-top:1px solid var(--line);
+  }
+  .filter-clear:hover{color:var(--danger-text);}
+
+  /* ---------- Grid ---------- */
+  main{max-width:1100px;margin:0 auto;padding:22px 24px 60px;}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(270px, 1fr));
+    gap:18px;
+  }
+  .empty{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--ink-soft);
+  }
+  .empty .eyebrow{color:var(--ink-soft);font-size:12px;}
+  .empty p{font-size:15px;margin:8px 0 18px;}
+  .empty button{
+    font-family:var(--display);text-transform:uppercase;letter-spacing:0.06em;
+    background:var(--rail);color:var(--rail-text);border:none;border-radius:6px;
+    padding:10px 16px;font-size:13px;font-weight:600;
+  }
+
+  .ticket{
+    position:relative;
+    background:var(--paper-raised);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:0 1px 0 rgba(0,0,0,0.04);
+    border-top:5px solid var(--line);
+    animation:rise .25s ease both;
+  }
+  .ticket.live{border-top-color:var(--live);}
+  .ticket.warn{border-top-color:var(--warn);}
+  .ticket.expired{border-top-color:var(--danger);opacity:0.85;}
+  @keyframes rise{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .ticket-top{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:14px 16px 0;
+  }
+  .ticket-category{
+    font-family:var(--display);font-size:11px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--ink-soft);font-weight:600;
+  }
+  .bill-badge{
+    font-family:var(--mono);font-size:9.5px;letter-spacing:0.04em;
+    border:1px solid var(--line);color:var(--ink-soft);
+    padding:2px 6px;border-radius:3px;margin-left:8px;vertical-align:middle;
+  }
+  .ticket-status{
+    font-family:var(--mono);font-size:11.5px;font-weight:500;
+    padding:3px 8px;border-radius:3px;
+  }
+  .ticket.live .ticket-status{color:var(--live-text);background:var(--live-bg);}
+  .ticket.warn .ticket-status{color:var(--warn-text);background:var(--warn-bg);}
+  .ticket.expired .ticket-status{color:var(--danger-text);background:var(--danger-bg);}
+
+  .ticket-name{
+    font-size:17px;font-weight:600;padding:8px 16px 0;
+    line-height:1.3;
+  }
+
+  .ticket-divider{position:relative;border-top:2px dashed var(--line);margin:14px 0 0;}
+  .notch{position:absolute;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--paper);}
+  .notch.left{left:-9px;}
+  .notch.right{right:-9px;}
+
+  .ticket-body{padding:14px 16px 6px;}
+  .gauge{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:14px;}
+  .gauge-fill{height:100%;border-radius:4px;}
+  .ticket.live .gauge-fill{background:var(--live);}
+  .ticket.warn .gauge-fill{background:var(--warn);}
+  .ticket.expired .gauge-fill{background:var(--danger);}
+
+  .ticket-meta{display:flex;justify-content:space-between;margin-bottom:10px;}
+  .ticket-meta div{font-family:var(--mono);font-size:12.5px;}
+  .ticket-meta label{display:block;font-family:var(--display);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:2px;}
+  .ticket-extra{font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);margin-bottom:4px;}
+  .ticket-notes{font-size:12.5px;color:var(--ink-soft);margin-bottom:6px;word-break:break-word;}
+
+  .ticket-actions{
+    display:flex;border-top:1px solid var(--line);
+  }
+  .ticket-actions button{
+    flex:1;background:none;border:none;padding:10px 0;
+    font-family:var(--display);font-size:12px;letter-spacing:0.05em;text-transform:uppercase;font-weight:600;
+    color:var(--ink-soft);
+  }
+  .ticket-actions button:not(:last-child){border-right:1px solid var(--line);}
+  .ticket-actions button:hover{background:rgba(0,0,0,0.03);color:var(--ink);}
+  .ticket-actions button.confirm{color:var(--danger-text);}
+
+  /* ---------- Drawer ---------- */
+  .backdrop{
+    position:fixed;inset:0;background:rgba(20,22,28,0.45);
+    opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:10;
+  }
+  .backdrop.open{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:fixed;top:0;right:0;height:100%;
+    width:min(420px, 100vw);
+    background:var(--paper-raised);
+    transform:translateX(100%);
+    transition:transform .25s ease;
+    z-index:11;
+    overflow-y:auto;
+    box-shadow:-6px 0 24px rgba(0,0,0,0.15);
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{
+    background:var(--rail);color:var(--rail-text);
+    padding:20px 22px;display:flex;justify-content:space-between;align-items:center;
+  }
+  .drawer-head h2{font-family:var(--display);font-size:20px;margin:0;text-transform:uppercase;letter-spacing:0.03em;}
+  .drawer-head button{background:none;border:none;color:var(--rail-text);font-size:22px;line-height:1;}
+  .drawer-body{padding:20px 22px 100px;}
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;font-family:var(--display);font-size:11px;letter-spacing:0.06em;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;font-weight:600;
+  }
+  .field input, .field select, .field textarea{
+    width:100%;border:1px solid var(--line);border-radius:6px;
+    padding:10px 11px;font-size:16px;background:#fff;color:var(--ink);
+  }
+  .field textarea{resize:vertical;min-height:64px;}
+  .preset-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+  .preset-btn{
+    font-family:var(--mono);font-size:12px;padding:6px 10px;
+    border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink-soft);
+  }
+  .preset-btn:hover{border-color:var(--rail);color:var(--ink);}
+  .hint{font-size:11.5px;color:var(--ink-soft);margin-top:-4px;margin-bottom:14px;}
+  .drawer-footer{
+    position:sticky;bottom:0;background:var(--paper-raised);
+    border-top:1px solid var(--line);padding:14px 22px;
+    display:flex;gap:10px;
+  }
+  .btn-primary, .btn-secondary{
+    flex:1;font-family:var(--display);text-transform:uppercase;letter-spacing:0.05em;
+    font-weight:600;font-size:13px;padding:11px 0;border-radius:6px;border:none;
+  }
+  .btn-primary{background:var(--warn);color:#241404;}
+  .btn-secondary{background:transparent;border:1px solid var(--line);color:var(--ink-soft);}
+
+  .attach-box{
+    border:1px dashed var(--line);border-radius:8px;padding:13px 14px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    flex-wrap:wrap;
+  }
+  .attach-box.has-file{border-style:solid;background:#fff;}
+  .attach-info{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .attach-info .fname{font-family:var(--mono);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px;}
+  .attach-info .fsize{font-size:11px;color:var(--ink-soft);}
+  .attach-info .fstatus{display:block;font-size:11.5px;margin-top:3px;font-family:var(--body);}
+  .attach-info .fstatus.reading{color:var(--ink-soft);}
+  .attach-info .fstatus.reading::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:5px;animation:pulse 1s ease-in-out infinite;}
+  .attach-info .fstatus.done{color:var(--live-text);}
+  .attach-info .fstatus.failed{color:var(--danger-text);}
+  @keyframes pulse{0%,100%{opacity:0.3;}50%{opacity:1;}}
+  .attach-btn-row{display:flex;gap:6px;flex-shrink:0;}
+  .attach-action{
+    font-family:var(--display);font-size:11px;letter-spacing:0.04em;text-transform:uppercase;
+    background:transparent;border:1px solid var(--line);color:var(--ink-soft);
+    padding:6px 10px;border-radius:5px;
+  }
+  .attach-action:hover{color:var(--ink);border-color:var(--rail);}
+  .attach-action.danger{color:var(--danger-text);}
+
+  .bill-modal{
+    position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+    z-index:21;opacity:0;pointer-events:none;transition:opacity .2s ease;padding:24px;
+    background:rgba(20,22,28,0.55);
+  }
+  .bill-modal.open{opacity:1;pointer-events:auto;}
+  .bill-modal-inner{
+    background:var(--paper-raised);border-radius:10px;padding:20px;
+    max-width:min(560px,92vw);max-height:88vh;overflow:auto;text-align:center;position:relative;
+  }
+  .bill-modal-inner img{max-width:100%;max-height:68vh;border-radius:6px;display:block;margin:0 auto 14px;}
+  .bill-modal-close{
+    position:absolute;top:4px;right:4px;background:none;border:none;font-size:24px;color:var(--ink-soft);line-height:1;
+    width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;
+  }
+  .bill-modal-close:hover{background:rgba(0,0,0,0.05);}
+  .bill-pdf-card{padding:34px 10px 10px;}
+  .bill-pdf-card .pdf-icon{
+    font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.06em;
+    display:inline-block;border:2px solid var(--ink-soft);color:var(--ink-soft);
+    padding:8px 14px;border-radius:6px;margin-bottom:14px;
+  }
+  .bill-pdf-card p{font-family:var(--mono);font-size:13px;margin:0 0 14px;word-break:break-word;}
+  .bill-download{
+    display:inline-block;margin-top:4px;font-family:var(--display);text-transform:uppercase;
+    letter-spacing:0.05em;font-weight:600;font-size:13px;background:var(--warn);color:#241404;
+    padding:10px 18px;border-radius:6px;text-decoration:none;
+  }
+
+  /* ---------- Footer ---------- */
+  footer{
+    max-width:1100px;margin:0 auto;padding:0 24px 40px;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  }
+  footer p{font-size:12px;color:var(--ink-soft);margin:0;}
+  .footer-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .ghost-btn{
+    font-family:var(--display);font-size:11px;letter-spacing:0.05em;text-transform:uppercase;
+    background:transparent;border:1px solid var(--line);color:var(--ink-soft);
+    padding:7px 11px;border-radius:5px;
+  }
+  .ghost-btn:hover{color:var(--ink);border-color:var(--rail);}
+  .ghost-btn.danger{color:var(--danger-text);}
+  .ghost-btn.active{border-color:var(--live);color:var(--live-text);}
+
+  .sheets-panel{
+    flex-basis:100%;display:none;margin-top:4px;
+    padding-top:14px;border-top:1px solid var(--line);
+  }
+  .sheets-panel.open{display:block;}
+  .sheets-panel-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;}
+  .sheets-panel-row input{
+    flex:1;min-width:220px;border:1px solid var(--line);border-radius:6px;
+    padding:9px 11px;font-size:13px;background:#fff;color:var(--ink);font-family:var(--mono);
+  }
+  .sheets-status{font-size:11.5px;color:var(--ink-soft);}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;bottom:22px;left:50%;transform:translate(-50%, 12px);
+    background:var(--rail);color:var(--rail-text);
+    padding:11px 18px;border-radius:6px;font-size:13.5px;
+    opacity:0;transition:opacity .2s ease, transform .2s ease;
+    z-index:20;pointer-events:none;
+    max-width:min(440px, 88vw);text-align:center;line-height:1.4;
+  }
+  .toast.show{opacity:1;transform:translate(-50%, 0);}
+  .toast.error{background:var(--danger);}
+
+  /* ---------- Mobile ---------- */
+  @media (max-width: 640px){
+    header{ padding:18px 16px 20px; }
+    .brand h1{ font-size:27px; }
+    .header-row{
+      display:grid;
+      grid-template-columns:1fr auto;
+      grid-template-areas:
+        "brand addbtn"
+        "stats stats";
+      align-items:center;
+      gap:12px 10px;
+    }
+    .brand{ grid-area:brand; }
+    .stat-row{ grid-area:stats; justify-content:stretch; }
+    .stat-chip{ flex:1; min-width:0; padding:6px 8px; }
+    .add-btn{
+      grid-area:addbtn; width:auto; min-height:44px;
+      padding:0 16px; font-size:12.5px; white-space:nowrap;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+
+    .toolbar{ padding:0 16px; margin-top:14px; }
+    main{ padding:16px 16px 50px; }
+    .grid{ gap:14px; }
+
+    .ticket-actions button{ padding:13px 0; font-size:12.5px; }
+    .chip{ padding:9px 13px; }
+    .preset-btn{ padding:9px 12px; }
+    .attach-action{ padding:9px 12px; }
+    .ghost-btn{ padding:9px 13px; }
+    .attach-btn-row{ width:100%; }
+    .attach-box{ flex-direction:column; align-items:flex-start; }
+
+    .drawer-footer{
+      padding:14px 22px calc(14px + env(safe-area-inset-bottom));
+    }
+    .toast{
+      bottom:calc(18px + env(safe-area-inset-bottom));
+    }
+    footer{ padding:0 16px calc(32px + env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div class="brand">
+      <div class="eyebrow">Warranty Ledger</div>
+      <h1>Coverage</h1>
+    </div>
+    <div class="stat-row" id="statRow"></div>
+    <button class="add-btn" id="addBtn">+ Add item</button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <input class="search" id="searchInput" type="text" placeholder="Search by name, retailer, notes…" />
+  <div class="filter-wrap">
+    <button class="filter-btn" id="filterBtn"><span class="dot"></span>Filters</button>
+    <div class="filter-panel" id="filterPanel">
+      <div class="filter-section">
+        <div class="filter-section-label">Status</div>
+        <div class="chip-group" id="statusChips"></div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-section-label">Category</div>
+        <div class="chip-group" id="categoryChips"></div>
+      </div>
+      <button class="filter-clear" id="filterClear">Clear filters</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <div id="loadingState" style="text-align:center;padding:60px;color:var(--ink-soft);">Loading your coverage…</div>
+  <div class="grid" id="grid" style="display:none;"></div>
+  <div class="empty" id="emptyState" style="display:none;">
+    <div class="eyebrow">No coverage tracked yet</div>
+    <p>Add the first item and this'll start watching the clock for you.</p>
+    <button id="emptyAddBtn">+ Add item</button>
+  </div>
+</main>
+
+<footer>
+  <p id="footerNote">Stored privately with this app. Backups include item details but not attached bill files — download those separately if you need a copy.</p>
+  <div class="footer-actions">
+    <button class="ghost-btn" id="exportBtn">Export backup</button>
+    <button class="ghost-btn" id="importBtn">Import backup</button>
+    <button class="ghost-btn" id="sheetsSettingToggle">Sheets sync</button>
+    <button class="ghost-btn danger" id="resetBtn">Clear all data</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none;" />
+  </div>
+  <div class="sheets-panel" id="sheetsSettingPanel">
+    <div class="sheets-panel-row">
+      <input type="text" id="sheetsUrlInput" placeholder="Paste your Apps Script Web App URL (ends in /exec)" />
+      <button class="attach-action" id="sheetsUrlSave">Save</button>
+      <button class="attach-action" id="sheetsSyncNow" style="display:none;">Sync now</button>
+    </div>
+    <div class="sheets-status" id="sheetsStatus">Not connected.</div>
+  </div>
+</footer>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">New coverage</h2>
+    <button id="drawerClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="drawer-body">
+    <div class="field">
+      <label for="f-name">Item name</label>
+      <input id="f-name" type="text" placeholder="e.g. Sony WH-1000XM5" />
+    </div>
+    <div class="field">
+      <label for="f-category">Category</label>
+      <select id="f-category"></select>
+    </div>
+    <div class="field">
+      <label for="f-purchase">Purchase date</label>
+      <input id="f-purchase" type="date" />
+    </div>
+    <div class="field">
+      <label>Warranty length</label>
+      <div class="preset-row" id="presetRow"></div>
+      <div class="hint">Picks an expiry date for you — edit it directly below if you know the exact date.</div>
+    </div>
+    <div class="field">
+      <label for="f-expiry">Expiry date</label>
+      <input id="f-expiry" type="date" />
+    </div>
+    <div class="field">
+      <label for="f-retailer">Retailer / brand (optional)</label>
+      <input id="f-retailer" type="text" placeholder="e.g. Croma, Amazon" />
+    </div>
+    <div class="field">
+      <label for="f-invoice">Invoice / bill number (optional)</label>
+      <input id="f-invoice" type="text" placeholder="e.g. INV-88213" />
+    </div>
+    <div class="field">
+      <label for="f-price">Price paid (optional)</label>
+      <input id="f-price" type="number" min="0" placeholder="₹" />
+    </div>
+    <div class="field">
+      <label for="f-notes">Notes (optional)</label>
+      <textarea id="f-notes" placeholder="Claim contact, condition notes, what's covered…"></textarea>
+    </div>
+    <div class="field">
+      <label>Bill / receipt (optional)</label>
+      <div class="attach-box" id="attachBox">
+        <div class="attach-info" id="attachInfo">
+          <span class="fname">No file attached</span>
+        </div>
+        <div class="attach-btn-row" id="attachBtnRow">
+          <button type="button" class="attach-action" id="attachChoose">Choose file</button>
+        </div>
+      </div>
+      <div class="hint">JPG, PNG, or PDF — compressed automatically. We'll try to read the name, date, retailer, price and invoice number into the form below; double-check before saving.</div>
+      <input type="file" id="billFileInput" accept="image/*,application/pdf" style="display:none;" />
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <button class="btn-secondary" id="drawerCancel">Cancel</button>
+    <button class="btn-primary" id="drawerSave">Save coverage</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="bill-modal" id="billModal">
+  <div class="bill-modal-inner" id="billModalInner">
+    <button class="bill-modal-close" id="billModalClose" aria-label="Close">&times;</button>
+    <div id="billModalContent"></div>
+  </div>
+</div>
+
+<script>
+  const CATEGORIES = ['Electronics','Appliance','Vehicle','Furniture','Other'];
+  const PRESETS = [
+    {label:'6 months', months:6},
+    {label:'1 year', months:12},
+    {label:'2 years', months:24},
+    {label:'3 years', months:36},
+    {label:'5 years', months:60},
+  ];
+  const STORAGE_KEY = 'warranty-items';
+  const LOCAL_PREFIX = 'warranty-app:';
+
+  // Claude's artifact storage only exists when this file is running inside
+  // a Claude.ai artifact preview. Outside that (downloaded and opened directly,
+  // or hosted on your own static site), it's simply undefined — so we detect
+  // it once and fall back to plain localStorage for persistence.
+  const RUNNING_IN_CLAUDE = (typeof window.storage !== 'undefined' && typeof window.storage.get === 'function');
+
+  async function localGet(key){
+    try{
+      const raw = localStorage.getItem(LOCAL_PREFIX + key);
+      return raw === null ? null : { key, value: raw, shared:false };
+    }catch(e){ return null; }
+  }
+  async function localSet(key, value){
+    try{
+      localStorage.setItem(LOCAL_PREFIX + key, value);
+      return { key, value, shared:false };
+    }catch(e){ return null; }
+  }
+  async function localDelete(key){
+    try{
+      localStorage.removeItem(LOCAL_PREFIX + key);
+      return { key, deleted:true, shared:false };
+    }catch(e){ return null; }
+  }
+
+  const storageAPI = RUNNING_IN_CLAUDE
+    ? window.storage
+    : { get: localGet, set: localSet, delete: localDelete };
+
+  let items = [];
+  let filters = { search:'', status:'All', category:'All' };
+  let editingId = null;
+  let currentDrawerItem = null;
+  let pendingBillAction = null;
+  let pendingDeleteId = null;
+  let pendingDeleteTimer = null;
+  let pendingReset = false;
+  let pendingResetTimer = null;
+  const MAX_BILL_BYTES = 3.5 * 1024 * 1024;
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Storage ----------
+  async function loadItems(){
+    try{
+      const res = await storageAPI.get(STORAGE_KEY, false);
+      items = (res && res.value) ? JSON.parse(res.value) : [];
+    }catch(e){
+      items = [];
+    }
+    $('loadingState').style.display = 'none';
+    render();
+  }
+
+  async function saveItems(){
+    try{
+      const res = await storageAPI.set(STORAGE_KEY, JSON.stringify(items), false);
+      if(!res){ toast('Could not save — try again.', true); }
+    }catch(e){
+      toast('Could not save — try again.', true);
+    }
+    syncToSheets();
+  }
+
+  // ---------- Google Sheets sync (via your own Apps Script Web App) ----------
+  let sheetsUrl = '';
+
+  async function loadSheetsUrl(){
+    try{
+      const res = await storageAPI.get('sheets-url', false);
+      sheetsUrl = (res && res.value) ? res.value : '';
+    }catch(e){
+      sheetsUrl = '';
+    }
+    renderSheetsSetting();
+  }
+
+  function renderSheetsSetting(){
+    $('sheetsUrlInput').value = sheetsUrl;
+    $('sheetsStatus').textContent = sheetsUrl ? 'Connected — syncing on every change.' : 'Not connected.';
+    $('sheetsSettingToggle').classList.toggle('active', !!sheetsUrl);
+    $('sheetsSyncNow').style.display = sheetsUrl ? 'inline-flex' : 'none';
+  }
+
+  async function syncToSheets(manual){
+    if(!sheetsUrl) return;
+    if(manual) toast('Syncing to your sheet…');
+    try{
+      const res = await fetch(sheetsUrl, {
+        method:'POST',
+        headers:{ 'Content-Type':'text/plain;charset=utf-8' },
+        body: JSON.stringify({ items })
+      });
+      const data = await res.json().catch(() => null);
+      if(!data || data.success !== true){
+        toast('Sheet sync failed — check your Apps Script URL.', true);
+      } else if(manual){
+        toast('Synced ' + data.count + ' item' + (data.count === 1 ? '' : 's') + ' to your sheet.');
+      }
+    }catch(e){
+      toast('Sheet sync failed — check your connection or URL.', true);
+    }
+  }
+
+  // ---------- Date helpers ----------
+  function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+  function daysBetween(a,b){ return Math.round((startOfDay(b) - startOfDay(a)) / 86400000); }
+  function addMonths(dateStr, months){
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setMonth(d.getMonth() + months);
+    return d.toISOString().slice(0,10);
+  }
+  function formatDate(dateStr){
+    if(!dateStr) return '—';
+    const d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+  }
+  function formatPrice(p){
+    if(p === undefined || p === null || p === '') return null;
+    return '₹' + Number(p).toLocaleString('en-IN');
+  }
+  function formatBytes(n){
+    if(!n) return '';
+    if(n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  // ---------- Bill file handling ----------
+  function readFileAsDataURL(file){
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(new Error('Could not read that file.'));
+      r.readAsDataURL(file);
+    });
+  }
+
+  function compressImageFile(file, maxDim, quality){
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if(w >= h && w > maxDim){ h = Math.round(h * (maxDim / w)); w = maxDim; }
+        else if(h > w && h > maxDim){ w = Math.round(w * (maxDim / h)); h = maxDim; }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+      img.src = url;
+    });
+  }
+
+  async function processBillFile(file){
+    if(file.type === 'application/pdf'){
+      if(file.size > MAX_BILL_BYTES){
+        throw new Error('That PDF is too large (max ~3.5MB) — try a photo of the bill instead.');
+      }
+      const dataUrl = await readFileAsDataURL(file);
+      return { mime:'application/pdf', dataUrl, fileName:file.name, size:file.size };
+    }
+    if(file.type.startsWith('image/')){
+      let dataUrl = await compressImageFile(file, 1400, 0.72);
+      let size = Math.round(dataUrl.length * 3 / 4);
+      if(size > MAX_BILL_BYTES){
+        dataUrl = await compressImageFile(file, 1000, 0.5);
+        size = Math.round(dataUrl.length * 3 / 4);
+      }
+      if(size > MAX_BILL_BYTES){
+        throw new Error('That photo is too large even after compression — try a different one.');
+      }
+      const jpgName = file.name.replace(/\.\w+$/, '') + '.jpg';
+      return { mime:'image/jpeg', dataUrl, fileName:jpgName, size };
+    }
+    throw new Error('Please attach a JPG, PNG, or PDF file.');
+  }
+
+  // ---------- Claude API bridge (OCR + Sheets export) ----------
+  async function callClaudeAPI(messages, mcpServers){
+    const body = { model:'claude-sonnet-4-6', max_tokens:1000, messages };
+    if(mcpServers) body.mcp_servers = mcpServers;
+    let res;
+    try{
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body: JSON.stringify(body)
+      });
+    }catch(networkErr){
+      console.error('Claude API fetch failed before reaching the server:', networkErr);
+      throw new Error('Network/CORS: ' + networkErr.message);
+    }
+    if(!res.ok){
+      let bodyText = '';
+      try{ bodyText = await res.text(); }catch(e){}
+      console.error('Claude API returned an error:', res.status, bodyText);
+      throw new Error('HTTP ' + res.status + (bodyText ? ' — ' + bodyText.slice(0, 180) : ''));
+    }
+    return res.json();
+  }
+
+  async function extractBillFields(billData){
+    const base64 = billData.dataUrl.split(',')[1];
+    const contentBlock = billData.mime === 'application/pdf'
+      ? { type:'document', source:{ type:'base64', media_type:'application/pdf', data: base64 } }
+      : { type:'image', source:{ type:'base64', media_type: billData.mime, data: base64 } };
+    const instructions = 'Extract details from this purchase receipt or bill. Respond with ONLY a JSON object, no markdown fences, no commentary, in exactly this shape: {"name": string or null, "purchaseDate": "YYYY-MM-DD" or null, "retailer": string or null, "price": number or null, "invoiceNumber": string or null}. Use null for anything you cannot read with confidence — do not guess.';
+    const data = await callClaudeAPI([
+      { role:'user', content:[ contentBlock, { type:'text', text: instructions } ] }
+    ]);
+    const text = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    const match = text.match(/\{[\s\S]*\}/);
+    if(!match){
+      console.error('OCR response had no JSON object in it. Raw response:', text, data);
+      throw new Error('No JSON in model response — see console for the raw text');
+    }
+    try{
+      return JSON.parse(match[0]);
+    }catch(parseErr){
+      console.error('OCR JSON parse failed. Raw match:', match[0], parseErr);
+      throw new Error('Malformed JSON from model — see console for raw text');
+    }
+  }
+
+  function fillEmptyFields(fields){
+    if(!fields) return;
+    const today = new Date().toISOString().slice(0,10);
+    if(fields.name && !$('f-name').value.trim()) $('f-name').value = fields.name;
+    if(fields.purchaseDate && /^\d{4}-\d{2}-\d{2}$/.test(fields.purchaseDate) && (!$('f-purchase').value || $('f-purchase').value === today)){
+      $('f-purchase').value = fields.purchaseDate;
+    }
+    if(fields.retailer && !$('f-retailer').value.trim()) $('f-retailer').value = fields.retailer;
+    if(fields.invoiceNumber && !$('f-invoice').value.trim()) $('f-invoice').value = fields.invoiceNumber;
+    if(fields.price !== null && fields.price !== undefined && $('f-price').value === '') $('f-price').value = fields.price;
+  }
+
+  function withMeta(item){
+    const today = new Date();
+    const daysLeft = daysBetween(today, new Date(item.expiryDate + 'T00:00:00'));
+    const totalDays = Math.max(1, daysBetween(new Date(item.purchaseDate + 'T00:00:00'), new Date(item.expiryDate + 'T00:00:00')));
+    const status = daysLeft < 0 ? 'expired' : (daysLeft <= 30 ? 'warn' : 'live');
+    const percent = Math.min(100, Math.max(0, Math.round((daysLeft / totalDays) * 100)));
+    return Object.assign({}, item, { daysLeft, status, percent });
+  }
+
+  function statusLabel(m){
+    if(m.status === 'expired') return 'EXPIRED ' + Math.abs(m.daysLeft) + 'D AGO';
+    return m.daysLeft + 'D LEFT';
+  }
+
+  // ---------- Derived lists ----------
+  function getSorted(){
+    const all = items.map(withMeta);
+    const notExpired = all.filter(i => i.status !== 'expired').sort((a,b) => a.daysLeft - b.daysLeft);
+    const expired = all.filter(i => i.status === 'expired').sort((a,b) => b.daysLeft - a.daysLeft);
+    return notExpired.concat(expired);
+  }
+
+  function getFiltered(){
+    const statusMap = {'Active':'live','Due Soon':'warn','Expired':'expired'};
+    return getSorted().filter(i => {
+      if(filters.status !== 'All' && i.status !== statusMap[filters.status]) return false;
+      if(filters.category !== 'All' && i.category !== filters.category) return false;
+      if(filters.search){
+        const q = filters.search.toLowerCase();
+        const hay = [i.name, i.retailer, i.notes, i.invoiceNumber].filter(Boolean).join(' ').toLowerCase();
+        if(!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  // ---------- Render ----------
+  function render(){
+    renderStats();
+    renderChips();
+    renderGrid();
+  }
+
+  function renderStats(){
+    const all = items.map(withMeta);
+    const counts = {
+      live: all.filter(i => i.status === 'live').length,
+      warn: all.filter(i => i.status === 'warn').length,
+      expired: all.filter(i => i.status === 'expired').length,
+    };
+    $('statRow').innerHTML = `
+      <div class="stat-chip live"><span class="num">${counts.live}</span><span class="lbl">Active</span></div>
+      <div class="stat-chip warn"><span class="num">${counts.warn}</span><span class="lbl">Due Soon</span></div>
+      <div class="stat-chip danger"><span class="num">${counts.expired}</span><span class="lbl">Expired</span></div>
+    `;
+  }
+
+  function renderChips(){
+    const statusOptions = ['All','Active','Due Soon','Expired'];
+    $('statusChips').innerHTML = statusOptions.map(s =>
+      `<button class="chip ${filters.status===s?'active':''}" data-filter="status" data-value="${s}">${s}</button>`
+    ).join('');
+
+    const categoryOptions = ['All'].concat(CATEGORIES);
+    $('categoryChips').innerHTML = categoryOptions.map(c =>
+      `<button class="chip ${filters.category===c?'active':''}" data-filter="category" data-value="${c}">${c}</button>`
+    ).join('');
+
+    const hasActiveFilter = filters.status !== 'All' || filters.category !== 'All';
+    $('filterBtn').classList.toggle('active', hasActiveFilter);
+  }
+
+  function renderGrid(){
+    const list = getFiltered();
+    const grid = $('grid');
+    const empty = $('emptyState');
+
+    if(items.length === 0){
+      grid.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    grid.style.display = 'grid';
+
+    if(list.length === 0){
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><p>Nothing matches that search or filter.</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(m => {
+      const price = formatPrice(m.price);
+      const isConfirm = pendingDeleteId === m.id;
+      return `
+        <div class="ticket ${m.status}">
+          <div class="ticket-top">
+            <span class="ticket-category">${m.category}${m.hasBill ? '<span class="bill-badge">BILL</span>' : ''}</span>
+            <span class="ticket-status">${statusLabel(m)}</span>
+          </div>
+          <div class="ticket-name">${escapeHtml(m.name)}</div>
+          <div class="ticket-divider"><span class="notch left"></span><span class="notch right"></span></div>
+          <div class="ticket-body">
+            <div class="gauge"><div class="gauge-fill" style="width:${m.percent}%;"></div></div>
+            <div class="ticket-meta">
+              <div><label>Purchased</label><span>${formatDate(m.purchaseDate)}</span></div>
+              <div><label>Expires</label><span>${formatDate(m.expiryDate)}</span></div>
+            </div>
+            ${(m.retailer || price || m.invoiceNumber) ? `<div class="ticket-extra">${[m.retailer, price, m.invoiceNumber ? ('INV ' + m.invoiceNumber) : null].filter(Boolean).join(' · ')}</div>` : ''}
+            ${m.notes ? `<div class="ticket-notes">${escapeHtml(m.notes)}</div>` : ''}
+          </div>
+          <div class="ticket-actions">
+            <button data-action="edit" data-id="${m.id}">Edit</button>
+            ${m.hasBill ? `<button data-action="viewbill" data-id="${m.id}">View bill</button>` : ''}
+            <button data-action="delete" data-id="${m.id}" class="${isConfirm ? 'confirm' : ''}">${isConfirm ? 'Confirm delete?' : 'Delete'}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function toast(msg, isError){
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, isError ? 6000 : 2600);
+  }
+
+  // ---------- Drawer ----------
+  function populateCategorySelect(){
+    $('f-category').innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  }
+  function populatePresets(){
+    $('presetRow').innerHTML = PRESETS.map(p =>
+      `<button class="preset-btn" type="button" data-months="${p.months}">${p.label}</button>`
+    ).join('');
+  }
+
+  function openDrawer(item){
+    currentDrawerItem = item || null;
+    editingId = item ? item.id : null;
+    pendingBillAction = null;
+    ocrStatus = null;
+    $('drawerTitle').textContent = item ? 'Edit coverage' : 'New coverage';
+    $('f-name').value = item ? item.name : '';
+    $('f-category').value = item ? item.category : CATEGORIES[0];
+    $('f-purchase').value = item ? item.purchaseDate : new Date().toISOString().slice(0,10);
+    $('f-expiry').value = item ? item.expiryDate : '';
+    $('f-retailer').value = item ? (item.retailer || '') : '';
+    $('f-invoice').value = item ? (item.invoiceNumber || '') : '';
+    $('f-price').value = item ? (item.price ?? '') : '';
+    $('f-notes').value = item ? (item.notes || '') : '';
+    renderAttachBox();
+    $('drawer').classList.add('open');
+    $('backdrop').classList.add('open');
+  }
+
+  function closeDrawer(){
+    $('drawer').classList.remove('open');
+    $('backdrop').classList.remove('open');
+    editingId = null;
+    pendingBillAction = null;
+    currentDrawerItem = null;
+    ocrStatus = null;
+  }
+
+  let ocrStatus = null; // null | 'reading' | 'done' | 'failed'
+
+  function renderAttachBox(){
+    const item = currentDrawerItem;
+    const info = $('attachInfo');
+    const btnRow = $('attachBtnRow');
+    const box = $('attachBox');
+
+    const statusLine = (RUNNING_IN_CLAUDE && ocrStatus)
+      ? `<span class="fstatus ${ocrStatus}">${
+          ocrStatus === 'reading' ? 'Reading bill details…' :
+          ocrStatus === 'done' ? 'Auto-filled — check before saving' :
+          "Couldn't auto-read — fill in manually"
+        }</span>`
+      : '';
+
+    if(pendingBillAction && pendingBillAction.action === 'add'){
+      const d = pendingBillAction.data;
+      box.classList.add('has-file');
+      info.innerHTML = `<span class="fname">${escapeHtml(d.fileName)}</span><span class="fsize">${formatBytes(d.size)} · attached</span>${statusLine}`;
+      btnRow.innerHTML = `<button type="button" class="attach-action" id="attachChoose">Replace</button><button type="button" class="attach-action danger" id="attachRemove">Remove</button>`;
+    } else if(item && item.hasBill && !(pendingBillAction && pendingBillAction.action === 'remove')){
+      box.classList.add('has-file');
+      info.innerHTML = `<span class="fname">${escapeHtml(item.billFileName || 'Attached file')}</span><span class="fsize">${item.billSize ? formatBytes(item.billSize) : ''}</span>`;
+      btnRow.innerHTML = `<button type="button" class="attach-action" id="attachChoose">Replace</button><button type="button" class="attach-action danger" id="attachRemove">Remove</button>`;
+    } else {
+      box.classList.remove('has-file');
+      info.innerHTML = `<span class="fname">No file attached</span>`;
+      btnRow.innerHTML = `<button type="button" class="attach-action" id="attachChoose">Choose file</button>`;
+    }
+
+    $('attachChoose').addEventListener('click', () => $('billFileInput').click());
+    const removeBtn = document.getElementById('attachRemove');
+    if(removeBtn){
+      removeBtn.addEventListener('click', () => {
+        if(pendingBillAction && pendingBillAction.action === 'add'){
+          pendingBillAction = null;
+        } else {
+          pendingBillAction = { action:'remove' };
+        }
+        ocrStatus = null;
+        renderAttachBox();
+      });
+    }
+  }
+
+  async function saveForm(){
+    const name = $('f-name').value.trim();
+    const category = $('f-category').value;
+    const purchaseDate = $('f-purchase').value;
+    const expiryDate = $('f-expiry').value;
+    const retailer = $('f-retailer').value.trim();
+    const invoiceNumber = $('f-invoice').value.trim();
+    const priceRaw = $('f-price').value;
+    const notes = $('f-notes').value.trim();
+
+    if(!name || !purchaseDate || !expiryDate){
+      toast('Name, purchase date, and expiry date are required.', true);
+      return;
+    }
+
+    const existing = editingId ? items.find(i => i.id === editingId) : null;
+    const record = {
+      id: existing ? existing.id : ('item_' + Date.now() + '_' + Math.random().toString(36).slice(2,8)),
+      name, category, purchaseDate, expiryDate,
+      retailer: retailer || undefined,
+      invoiceNumber: invoiceNumber || undefined,
+      price: priceRaw !== '' ? Number(priceRaw) : undefined,
+      notes: notes || undefined,
+      createdAt: existing ? existing.createdAt : Date.now(),
+      hasBill: existing ? !!existing.hasBill : false,
+      billFileName: existing ? existing.billFileName : undefined,
+      billMime: existing ? existing.billMime : undefined,
+      billSize: existing ? existing.billSize : undefined,
+    };
+
+    let billKeyAction = null;
+    if(pendingBillAction && pendingBillAction.action === 'add'){
+      record.hasBill = true;
+      record.billFileName = pendingBillAction.data.fileName;
+      record.billMime = pendingBillAction.data.mime;
+      record.billSize = pendingBillAction.data.size;
+      billKeyAction = { type:'set', data: pendingBillAction.data };
+    } else if(pendingBillAction && pendingBillAction.action === 'remove'){
+      record.hasBill = false;
+      record.billFileName = undefined;
+      record.billMime = undefined;
+      record.billSize = undefined;
+      billKeyAction = { type:'delete' };
+    }
+
+    if(existing){
+      items = items.map(i => i.id === existing.id ? record : i);
+    } else {
+      items.push(record);
+    }
+    await saveItems();
+
+    if(billKeyAction && billKeyAction.type === 'set'){
+      try{
+        await storageAPI.set('bill:' + record.id, JSON.stringify({ mime: billKeyAction.data.mime, dataUrl: billKeyAction.data.dataUrl, fileName: billKeyAction.data.fileName }), false);
+      }catch(e){
+        toast('Saved, but the bill file failed to upload.', true);
+      }
+    } else if(billKeyAction && billKeyAction.type === 'delete'){
+      try{ await storageAPI.delete('bill:' + record.id, false); }catch(e){}
+    }
+
+    pendingBillAction = null;
+    currentDrawerItem = null;
+    render();
+    closeDrawer();
+    toast(existing ? 'Updated.' : 'Added.');
+  }
+
+  // ---------- Events ----------
+  document.addEventListener('DOMContentLoaded', () => {
+    populateCategorySelect();
+    populatePresets();
+    loadItems();
+    loadSheetsUrl();
+    if(!RUNNING_IN_CLAUDE){
+      const hint = document.querySelector('.attach-box').nextElementSibling;
+      if(hint) hint.textContent = "JPG, PNG, or PDF — compressed automatically. Auto-read into the form only works when this is open inside Claude.";
+      $('footerNote').textContent = "Stored in this browser's local storage — tied to this device and this browser only. Export a backup if you switch devices or clear browser data.";
+    }
+  });
+
+  $('addBtn').addEventListener('click', () => openDrawer(null));
+  $('emptyAddBtn').addEventListener('click', () => openDrawer(null));
+  $('drawerClose').addEventListener('click', closeDrawer);
+  $('drawerCancel').addEventListener('click', closeDrawer);
+  $('backdrop').addEventListener('click', closeDrawer);
+  $('drawerSave').addEventListener('click', saveForm);
+
+  $('presetRow').addEventListener('click', (e) => {
+    const btn = e.target.closest('.preset-btn');
+    if(!btn) return;
+    const purchase = $('f-purchase').value || new Date().toISOString().slice(0,10);
+    $('f-purchase').value = purchase;
+    $('f-expiry').value = addMonths(purchase, Number(btn.dataset.months));
+  });
+
+  $('billFileInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if(!file) return;
+    ocrStatus = null;
+    $('attachInfo').innerHTML = '<span class="fname">Processing…</span>';
+    let data;
+    try{
+      data = await processBillFile(file);
+      pendingBillAction = { action:'add', data };
+    }catch(err){
+      toast(err.message || 'Could not attach that file.', true);
+      renderAttachBox();
+      return;
+    }
+    renderAttachBox(); // upload step done — file is attached and visible before autofill starts
+    if(!RUNNING_IN_CLAUDE) return;
+    ocrStatus = 'reading';
+    renderAttachBox();
+    try{
+      const fields = await extractBillFields(data);
+      fillEmptyFields(fields);
+      ocrStatus = 'done';
+    }catch(err){
+      console.error('Bill OCR failed:', err);
+      ocrStatus = 'failed';
+    }
+    renderAttachBox();
+  });
+
+  $('billModalClose').addEventListener('click', closeBillModal);
+  $('billModal').addEventListener('click', (e) => { if(e.target.id === 'billModal') closeBillModal(); });
+
+  $('searchInput').addEventListener('input', (e) => {
+    filters.search = e.target.value;
+    renderGrid();
+  });
+
+  $('statusChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if(!btn) return;
+    filters.status = btn.dataset.value;
+    renderChips();
+    renderGrid();
+  });
+  $('categoryChips').addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if(!btn) return;
+    filters.category = btn.dataset.value;
+    renderChips();
+    renderGrid();
+  });
+
+  $('filterBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    $('filterPanel').classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    if(!e.target.closest('.filter-wrap')){
+      $('filterPanel').classList.remove('open');
+    }
+  });
+  $('filterClear').addEventListener('click', () => {
+    filters.status = 'All';
+    filters.category = 'All';
+    renderChips();
+    renderGrid();
+    $('filterPanel').classList.remove('open');
+  });
+
+  $('grid').addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if(!btn) return;
+    const id = btn.dataset.id;
+    if(btn.dataset.action === 'edit'){
+      const item = items.find(i => i.id === id);
+      if(item) openDrawer(item);
+    } else if(btn.dataset.action === 'viewbill'){
+      openBillViewer(id);
+    } else if(btn.dataset.action === 'delete'){
+      if(pendingDeleteId === id){
+        const item = items.find(i => i.id === id);
+        items = items.filter(i => i.id !== id);
+        await saveItems();
+        if(item && item.hasBill){
+          try{ await storageAPI.delete('bill:' + id, false); }catch(e){}
+        }
+        pendingDeleteId = null;
+        clearTimeout(pendingDeleteTimer);
+        render();
+        toast('Deleted.');
+      } else {
+        pendingDeleteId = id;
+        clearTimeout(pendingDeleteTimer);
+        pendingDeleteTimer = setTimeout(() => { pendingDeleteId = null; renderGrid(); }, 3000);
+        renderGrid();
+      }
+    }
+  });
+
+  // ---------- Bill viewer ----------
+  async function openBillViewer(id){
+    const item = items.find(i => i.id === id);
+    if(!item || !item.hasBill) return;
+    $('billModalContent').innerHTML = '<p style="padding:30px;color:var(--ink-soft);">Loading bill…</p>';
+    $('billModal').classList.add('open');
+    try{
+      const res = await storageAPI.get('bill:' + id, false);
+      if(!res || !res.value) throw new Error('missing');
+      renderBillModal(JSON.parse(res.value));
+    }catch(e){
+      closeBillModal();
+      toast('Could not load that bill.', true);
+    }
+  }
+
+  function renderBillModal(data){
+    if(data.mime && data.mime.startsWith('image/')){
+      $('billModalContent').innerHTML = `
+        <img src="${data.dataUrl}" alt="${escapeHtml(data.fileName || 'Bill')}" />
+        <a class="bill-download" href="${data.dataUrl}" download="${escapeHtml(data.fileName || 'bill.jpg')}">Download</a>
+      `;
+    } else {
+      $('billModalContent').innerHTML = `
+        <div class="bill-pdf-card">
+          <span class="pdf-icon">PDF</span>
+          <p>${escapeHtml(data.fileName || 'bill.pdf')}</p>
+          <a class="bill-download" href="${data.dataUrl}" download="${escapeHtml(data.fileName || 'bill.pdf')}">Download</a>
+        </div>
+      `;
+    }
+  }
+
+  function closeBillModal(){
+    $('billModal').classList.remove('open');
+    $('billModalContent').innerHTML = '';
+  }
+
+  $('exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(items, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'warranty-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast('Backup downloaded.');
+  });
+
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!Array.isArray(parsed)) throw new Error('not an array');
+        const byId = new Map(items.map(i => [i.id, i]));
+        parsed.forEach(p => { if(p && p.id) byId.set(p.id, p); });
+        items = Array.from(byId.values());
+        saveItems();
+        render();
+        toast('Import complete.');
+      }catch(err){
+        toast('That file could not be read as a backup.', true);
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  $('resetBtn').addEventListener('click', () => {
+    const btn = $('resetBtn');
+    if(pendingReset){
+      items = [];
+      saveItems();
+      render();
+      pendingReset = false;
+      btn.textContent = 'Clear all data';
+      clearTimeout(pendingResetTimer);
+      toast('All data cleared.');
+    } else {
+      pendingReset = true;
+      btn.textContent = 'Confirm clear?';
+      pendingResetTimer = setTimeout(() => { pendingReset = false; btn.textContent = 'Clear all data'; }, 3000);
+    }
+  });
+
+  $('sheetsSettingToggle').addEventListener('click', () => {
+    $('sheetsSettingPanel').classList.toggle('open');
+  });
+
+  $('sheetsUrlSave').addEventListener('click', async () => {
+    const url = $('sheetsUrlInput').value.trim();
+    if(url && !/^https:\/\/script\.google\.com\//.test(url)){
+      toast("That doesn't look like an Apps Script Web App URL — should start with https://script.google.com/", true);
+      return;
+    }
+    sheetsUrl = url;
+    try{ await storageAPI.set('sheets-url', url, false); }catch(e){}
+    renderSheetsSetting();
+    toast(url ? 'Saved. Syncing on every change from now on.' : 'Sheets URL cleared.');
+    if(url) syncToSheets();
+  });
+
+  $('sheetsSyncNow').addEventListener('click', () => {
+    if(!sheetsUrl){ toast('Add your Apps Script URL first.', true); return; }
+    syncToSheets(true);
+  });
+</script>
+</body>
+</html>
